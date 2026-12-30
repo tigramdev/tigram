@@ -1,0 +1,79 @@
+__id__ = "quick_commands"
+__name__ = "Quick Commands"
+__description__ = "Adds .shrug, .lenny and custom prefix commands plus drawer & message menu items."
+__author__ = "TiGram"
+__version__ = "1.0.0"
+__min_version__ = "7.5.4"
+__requirements__ = []
+
+from base_plugin import BasePlugin, HookResult, HookStrategy, MenuItemData, MenuItemType
+from client_utils import show_toast
+from ui.settings import Divider, Header, Input, Selector, Switch, Text
+
+_PRESETS = {
+    "shrug": r"¯\_(ツ)_/¯",
+    "lenny": "( ͡° ͜ʖ ͡°)",
+    "tableflip": "(╯°□°）╯︵ ┻━┻",
+}
+
+
+class QuickCommandsPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.add_on_send_message_hook(priority=10)
+        self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            item_id="quick_commands_info",
+            text="Quick Commands: справка",
+            on_click=lambda ctx: show_toast("Команды: .shrug, .lenny, .tableflip"),
+            priority=10,
+        ))
+        self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.MESSAGE_CONTEXT_MENU,
+            item_id="quick_commands_toast",
+            text="Quick Commands: показать длину",
+            on_click=lambda ctx: show_toast(f"Длина: {len(ctx.get('text', ''))} симв."),
+            priority=5,
+        ))
+
+    def create_settings(self):
+        return [
+            Header(text="Быстрые команды"),
+            Switch(
+                key="enabled",
+                text="Включить обработку команд",
+                default=True,
+                subtext="Заменяет команды при отправке сообщения",
+            ),
+            Input(
+                key="prefix",
+                text="Префикс команд",
+                default=".",
+                subtext="Например: . или !",
+            ),
+            Selector(
+                key="mode",
+                text="Режим вставки",
+                default=0,
+                items=["Заменять целиком", "Добавлять в конец"],
+            ),
+            Divider(text="Поддерживаются: shrug, lenny, tableflip"),
+            Text(
+                text="Проверить уведомление",
+                accent=True,
+                on_click=lambda: show_toast("Quick Commands работает!"),
+            ),
+        ]
+
+    def on_send_message_hook(self, account, params):
+        if not self.get_setting("enabled", True):
+            return HookResult()
+        prefix = str(self.get_setting("prefix", ".") or ".")
+        msg = str(getattr(params, "message", "") or "")
+        for cmd, replacement in _PRESETS.items():
+            token = f"{prefix}{cmd}"
+            if msg.strip() == token:
+                return HookResult(strategy=HookStrategy.MODIFY, text=replacement)
+            if int(self.get_setting("mode", 0)) == 1 and msg.endswith(f" {token}"):
+                new_text = msg[: -len(token)] + replacement
+                return HookResult(strategy=HookStrategy.MODIFY, text=new_text)
+        return HookResult()

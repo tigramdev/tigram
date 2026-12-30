@@ -1,0 +1,19 @@
+diff --git a/options_win.cmake b/options_win.cmake
+index a1ce6f0..621d1bc 100644
+--- a/options_win.cmake
++++ b/options_win.cmake
+@@ -65,10 +65,11 @@ if (MSVC)
+     INTERFACE
+         $<$<CONFIG:Debug>:/NODEFAULTLIB:LIBCMT>
+         $<$<AND:$<CONFIG:Debug>,$<OR:$<BOOL:${build_win64}>,$<BOOL:${build_winarm}>>>:/DEBUG:$<IF:$<VERSION_LESS:${MSVC_VERSION},1950>,FASTLINK,FULL>>
+-        $<$<NOT:$<AND:$<CONFIG:Debug>,$<OR:$<BOOL:${build_win64}>,$<BOOL:${build_winarm}>>>>:$<IF:$<BOOL:$<GENEX_EVAL:$<TARGET_PROPERTY:MSVC_DEBUG_INFORMATION_FORMAT>>>,/DEBUG,/DEBUG:NONE>>
+-        $<$<NOT:$<CONFIG:Debug>>:/OPT:REF>
++        $<$<NOT:$<AND:$<CONFIG:Debug>,$<OR:$<BOOL:${build_win64}>,$<BOOL:${build_winarm}>>>>:$<IF:$<BOOL:${DESKTOP_APP_DISABLE_CRASH_REPORTS}>,/DEBUG:NONE,$<IF:$<BOOL:$<GENEX_EVAL:$<TARGET_PROPERTY:MSVC_DEBUG_INFORMATION_FORMAT>>>,/DEBUG,/DEBUG:NONE>>>
++        $<$<NOT:$<CONFIG:Debug>>:$<IF:$<BOOL:${DESKTOP_APP_DISABLE_CRASH_REPORTS}>,/OPT:NOREF,/OPT:REF>>
++        $<$<AND:$<NOT:$<CONFIG:Debug>>,$<BOOL:${DESKTOP_APP_DISABLE_CRASH_REPORTS}>>:/OPT:NOICF>
+         /INCREMENTAL:NO
+-        /DEPENDENTLOADFLAG:0x800
++        $<IF:$<BOOL:${DESKTOP_APP_ENABLE_PLUGINS}>,/DEPENDENTLOADFLAG:0,/DEPENDENTLOADFLAG:0x800>
+     )
+ 
+     if (DESKTOP_APP_ASAN)

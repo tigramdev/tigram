@@ -1,0 +1,232 @@
+diff --git a/ui/text/text_entity.h b/ui/text/text_entity.h
+index 7638211..2103390 100644
+--- a/ui/text/text_entity.h
++++ b/ui/text/text_entity.h
+@@ -121,6 +121,12 @@ public:
+ 	[[nodiscard]] QString data() const {
+ 		return _data;
+ 	}
++	[[nodiscard]] bool isLocal() const {
++		return _local;
++	}
++	void setLocal(bool local = true) {
++		_local = local;
++	}
+ 	[[nodiscard]] bool validForText(int textLength) const {
+ 		return _offset >= 0
+ 			&& _length > 0
+@@ -177,6 +183,7 @@ private:
+ 	int _offset = 0;
+ 	int _length = 0;
+ 	QString _data;
++	bool _local = false;
+ 
+ };
+ 
+diff --git a/ui/text/text_quote.h b/ui/text/text_quote.h
+index 019e7ca..9a417b1 100644
+--- a/ui/text/text_quote.h
++++ b/ui/text/text_quote.h
+@@ -39,6 +39,7 @@ struct QuotePaintCache {
+ 	std::array<QColor, kMaxQuoteOutlines> outlines;
+ 	QColor header;
+ 	QColor bg;
++	QColor bg2;
+ 	QColor icon;
+ };
+ 
+diff --git a/ui/widgets/buttons.cpp b/ui/widgets/buttons.cpp
+index efd3151..c625f36 100644
+--- a/ui/widgets/buttons.cpp
++++ b/ui/widgets/buttons.cpp
+@@ -5,6 +5,7 @@
+ // https://github.com/desktop-app/legal/blob/master/LEGAL
+ //
+ #include "ui/widgets/buttons.h"
++#include "ui/material_you_state.h"
+ 
+ #include "ui/effects/ripple_animation.h"
+ #include "ui/effects/cross_animation.h"
+@@ -485,8 +486,8 @@ void RoundButton::paintEvent(QPaintEvent *e) {
+ 	}
+ 	const auto drawRect = [&](const RoundRect &rect) {
+ 		const auto fill = myrtlrect(rounded);
+-		if (_fullRadius) {
+-			const auto radius = rounded.height() / 2;
++		if (_fullRadius || IsMaterialYouEnabled()) {
++			const auto radius = rounded.height() / 2.;
+ 			PainterHighQualityEnabler hq(p);
+ 			p.setPen(_penOverride ? *_penOverride : Qt::NoPen);
+ 			p.setBrush(_brushOverride ? *_brushOverride : rect.color()->b);
+@@ -1009,6 +1010,15 @@ void SettingsButton::paintBg(
+ 		QPainter &p,
+ 		const QRect &rect,
+ 		bool over) const {
++	if (IsMaterialYouEnabled() && over) {
++		p.fillRect(rect, _st.textBg);
++		const auto pill = QRectF(this->rect()).marginsRemoved(QMarginsF(6., 2., 6., 2.));
++		PainterHighQualityEnabler hq(p);
++		p.setPen(Qt::NoPen);
++		p.setBrush(_st.textBgOver);
++		p.drawRoundedRect(pill, 12., 12.);
++		return;
++	}
+ 	p.fillRect(rect, over ? _st.textBgOver : _st.textBg);
+ }
+ 
+diff --git a/ui/widgets/checkbox.cpp b/ui/widgets/checkbox.cpp
+index 6055f02..6cbfdb2 100644
+--- a/ui/widgets/checkbox.cpp
++++ b/ui/widgets/checkbox.cpp
+@@ -5,6 +5,7 @@
+ // https://github.com/desktop-app/legal/blob/master/LEGAL
+ //
+ #include "ui/widgets/checkbox.h"
++#include "ui/material_you_state.h"
+ 
+ #include "ui/effects/ripple_animation.h"
+ #include "ui/screen_reader_mode.h"
+@@ -15,9 +16,22 @@
+ 
+ #include <QtGui/QtEvents>
+ #include <QtCore/QtMath>
++#include <atomic>
+ 
+ namespace Ui {
+ 
++namespace {
++std::atomic<bool> gMaterialYouEnabled{ false };
++} // namespace
++
++bool IsMaterialYouEnabled() {
++	return gMaterialYouEnabled.load(std::memory_order_relaxed);
++}
++
++void SetMaterialYouEnabled(bool enabled) {
++	gMaterialYouEnabled.store(enabled, std::memory_order_relaxed);
++}
++
+ AbstractCheckView::AbstractCheckView(int duration, bool checked, Fn<void()> updateCallback)
+ : _duration(duration)
+ , _checked(checked)
+@@ -89,6 +103,69 @@ void ToggleView::paint(QPainter &p, int left, int top, int outerWidth) {
+ 
+ 	PainterHighQualityEnabler hq(p);
+ 	auto toggled = currentAnimationValue();
++
++	if (IsMaterialYouEnabled()) {
++		const auto trackHeight = float64(_st->diameter + 4);
++		const auto trackWidth = float64(_st->diameter + _st->width + 6);
++		const auto trackTop = float64(top - 2);
++		const auto trackLeft = float64(left - 3);
++		const auto trackRadius = trackHeight / 2.;
++		const auto trackRect = style::rtlrect(
++			QRectF(trackLeft, trackTop, trackWidth, trackHeight),
++			outerWidth);
++
++		const auto borderW = 2.0;
++		const auto trackFill = anim::brush(_st->untoggledBg, _st->toggledFg, toggled);
++		const auto trackPen = anim::pen(_st->untoggledFg, _st->toggledFg, toggled);
++		auto pen = trackPen;
++		pen.setWidthF(borderW);
++		p.setPen(pen);
++		p.setBrush(trackFill);
++		p.drawRoundedRect(
++			trackRect.marginsRemoved(QMarginsF(borderW / 2., borderW / 2., borderW / 2., borderW / 2.)),
++			trackRadius - borderW / 2.,
++			trackRadius - borderW / 2.);
++
++		const auto thumbOff = trackHeight * 0.50;
++		const auto thumbOn = trackHeight * 0.76;
++		const auto thumbD = anim::interpolate(thumbOff, thumbOn, toggled);
++		const auto padOff = (trackHeight - thumbOff) / 2.;
++		const auto padOn = (trackHeight - thumbOn) / 2.;
++		const auto centerOff = trackLeft + padOff + thumbOff / 2.;
++		const auto centerOn = trackLeft + trackWidth - padOn - thumbOn / 2.;
++		const auto thumbCenterX = centerOff + (centerOn - centerOff) * toggled;
++		const auto thumbCenterY = trackTop + trackHeight / 2.;
++		const auto thumbRect = style::rtlrect(
++			QRectF(thumbCenterX - thumbD / 2., thumbCenterY - thumbD / 2., thumbD, thumbD),
++			outerWidth);
++
++		p.setPen(Qt::NoPen);
++		p.setBrush(anim::brush(_st->untoggledFg, _st->toggledBg, toggled));
++		p.drawEllipse(thumbRect);
++
++		if (_locked) {
++			const auto color = anim::color(_st->untoggledBg, _st->toggledFg, toggled);
++			_st->lockIcon.paint(p, int(thumbCenterX - _st->diameter / 2.), top, outerWidth, color);
++		} else if (toggled > 0.25) {
++			const auto alpha = std::clamp((toggled - 0.25) / 0.75, 0., 1.);
++			p.save();
++			p.setOpacity(alpha);
++			auto checkPen = QPen(_st->toggledFg->c, 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
++			p.setPen(checkPen);
++			p.setBrush(Qt::NoBrush);
++			const auto s = thumbD * 0.28;
++			const auto cx = thumbRect.center().x();
++			const auto cy = thumbRect.center().y();
++			QPainterPath path;
++			path.moveTo(cx - s * 1.1, cy + s * 0.05);
++			path.lineTo(cx - s * 0.2, cy + s * 0.9);
++			path.lineTo(cx + s * 1.15, cy - s * 0.75);
++			p.drawPath(path);
++			p.restore();
++		}
++		return;
++	}
++
+ 	auto fullWidth = _st->diameter + _st->width;
+ 	auto innerDiameter = _st->diameter - 2 * _st->shift;
+ 	auto innerRadius = float64(innerDiameter) / 2.;
+@@ -249,7 +326,22 @@ void CheckView::paint(QPainter &p, int left, int top, int outerWidth) {
+ 
+ 	{
+ 		PainterHighQualityEnabler hq(p);
+-		p.drawRoundedRect(style::rtlrect(QRectF(left, top, _st->diameter, _st->diameter).marginsRemoved(QMarginsF(_st->thickness / 2., _st->thickness / 2., _st->thickness / 2., _st->thickness / 2.)), outerWidth), st::roundRadiusSmall - (_st->thickness / 2.), st::roundRadiusSmall - (_st->thickness / 2.));
++		if (IsMaterialYouEnabled()) {
++			const auto m3Thickness = 2.0;
++			auto m3Pen = pen;
++			m3Pen.setWidthF(m3Thickness);
++			p.setPen(m3Pen);
++			const auto radius = 5.0 - (m3Thickness / 2.);
++			p.drawRoundedRect(
++				style::rtlrect(
++					QRectF(left, top, _st->diameter, _st->diameter).marginsRemoved(
++						QMarginsF(m3Thickness / 2., m3Thickness / 2., m3Thickness / 2., m3Thickness / 2.)),
++					outerWidth),
++				radius,
++				radius);
++		} else {
++			p.drawRoundedRect(style::rtlrect(QRectF(left, top, _st->diameter, _st->diameter).marginsRemoved(QMarginsF(_st->thickness / 2., _st->thickness / 2., _st->thickness / 2., _st->thickness / 2.)), outerWidth), st::roundRadiusSmall - (_st->thickness / 2.), st::roundRadiusSmall - (_st->thickness / 2.));
++		}
+ 	}
+ 
+ 	if (toggled > 0) {
+diff --git a/ui/widgets/popup_menu.cpp b/ui/widgets/popup_menu.cpp
+index 2505575..a488e95 100644
+--- a/ui/widgets/popup_menu.cpp
++++ b/ui/widgets/popup_menu.cpp
+@@ -5,6 +5,7 @@
+ // https://github.com/desktop-app/legal/blob/master/LEGAL
+ //
+ #include "ui/widgets/popup_menu.h"
++#include "ui/material_you_state.h"
+ 
+ #include "base/platform/base_platform_info.h"
+ #include "base/invoke_queued.h"
+@@ -478,6 +479,14 @@ void PopupMenu::paintEvent(QPaintEvent *e) {
+ }
+ 
+ void PopupMenu::paintBg(QPainter &p) {
++	if (IsMaterialYouEnabled()) {
++		PainterHighQualityEnabler hq(p);
++		const auto body = QRectF(_inner);
++		p.setPen(QPen(_st.menu.itemBgOver, 1.0));
++		p.setBrush(_st.menu.itemBg);
++		p.drawRoundedRect(body, 16.0, 16.0);
++		return;
++	}
+ 	if (!_useTransparency) {
+ 		p.fillRect(0, 0, width() - _padding.right(), _padding.top(), _st.shadowFallback);
+ 		p.fillRect(width() - _padding.right(), 0, _padding.right(), height() - _padding.bottom(), _st.shadowFallback);

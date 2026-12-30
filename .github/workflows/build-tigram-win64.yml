@@ -1,0 +1,104 @@
+name: Build TiGram Win64
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_id:
+        description: "Telegram API ID (leave empty for public test ID)"
+        required: false
+        default: "611335"
+      api_hash:
+        description: "Telegram API Hash (leave empty for public test hash)"
+        required: false
+        default: "d524b414d21f4d37f08684c1df41ac9c"
+  push:
+    branches:
+      - unified
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: cmd
+
+    steps:
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          Remove-Item "C:\Android\android-sdk", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "C:\tools\kotlinc" -Recurse -Force -ErrorAction SilentlyContinue
+          exit 0
+
+      - name: Prepare TBuild directory
+        run: |
+          mkdir %USERPROFILE%\TBuild\Libraries
+          echo TBUILD=%USERPROFILE%\TBuild>>%GITHUB_ENV%
+
+      - name: Checkout TiGram
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: ${{ env.TBUILD }}\TiGram
+
+      - name: Read SDK version
+        shell: bash
+        run: |
+          DOCPATH="$TBUILD/TiGram/docs/building-win.md"
+          SDK="$(grep "SDK version" "$DOCPATH" | sed -r 's/.*\*\*(.*)\*\* SDK version.*/\1/')"
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+          echo "CACHE_KEY=$(sha256sum "$TBUILD/TiGram/Telegram/build/prepare/prepare.py" | awk '{ print $1 }')-$SDK" >> "$GITHUB_ENV"
+
+      - uses: Eden-CI/msvc-dev-cmd@master
+        name: Setup MSVC x64
+        with:
+          arch: x64
+          sdk: ${{ env.SDK }}
+          toolset: "14.44"
+
+      - name: Cache ThirdParty
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: win64-thirdparty-${{ env.CACHE_KEY }}
+          restore-keys: win64-thirdparty-
+
+      - name: Cache Libraries
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TBUILD }}\Libraries\win64
+          key: win64-libs-${{ env.CACHE_KEY }}
+          restore-keys: win64-libs-
+
+      - name: Prepare Libraries
+        run: |
+          set CARGO_INCREMENTAL=0
+          %TBUILD%\TiGram\Telegram\build\prepare\win.bat skip-release silent
+
+      - name: Configure TiGram
+        run: |
+          cd %TBUILD%\TiGram\Telegram
+          set API_ID=${{ inputs.api_id || '611335' }}
+          set API_HASH=${{ inputs.api_hash || 'd524b414d21f4d37f08684c1df41ac9c' }}
+          call configure.bat x64 ^
+            -D TDESKTOP_API_ID=%API_ID% ^
+            -D TDESKTOP_API_HASH=%API_HASH% ^
+            -D CMAKE_CONFIGURATION_TYPES=Release ^
+            -D DESKTOP_APP_ENABLE_PLUGINS=ON
+
+      - name: Build TiGram (Release)
+        run: cmake --build %TBUILD%\TiGram\out --config Release --parallel
+
+      - name: Package artifact
+        run: |
+          set OUT=%TBUILD%\TiGram\out\Release
+          mkdir artifact
+          copy /Y "%OUT%\TiGram.exe" artifact\
+          if exist "%OUT%\Updater.exe" copy /Y "%OUT%\Updater.exe" artifact\
+          if exist "%OUT%\plugins_sdk" xcopy /E /I /Y "%OUT%\plugins_sdk" artifact\plugins_sdk\
+
+      - name: Upload TiGram-win64
+        uses: actions/upload-artifact@v4
+        with:
+          name: TiGram-win64
+          path: artifact\
+          retention-days: 14

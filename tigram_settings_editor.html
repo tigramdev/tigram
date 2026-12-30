@@ -1,0 +1,3944 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TiGram — Настройки (Редактор)</title>
+<style>
+  /* Authentic Telegram Desktop Night Theme palette */
+  :root {
+    --window-bg: #17212b;
+    --window-bg-over: #202b36;
+    --window-bg-active: #2b5278;
+    --window-bg-ripple: #1f2b37;
+    --canvas-bg: #0e1621;
+    --border-line: #101921;
+    --divider-bg: #0e1621;
+    --text: #f5f5f5;
+    --text-sub: #7f91a4;
+    --accent: #6ab2f2;
+    --accent-btn: #5288c1;
+    --accent-soft: rgba(106, 178, 242, 0.14);
+    --switch-off-bg: #2f3e4e;
+    --switch-on-bg: #5288c1;
+    --switch-knob: #f5f5f5;
+    --danger: #e56464;
+    --ok: #5cd68d;
+    --note-fg: #ffd166;
+    --src-makugram: #b388ff;
+    --src-ayu: #6ab2f2;
+    --src-plugins: #6fd38a;
+    --src-telegram: #7f91a4;
+    --src-custom: #ffd166;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Open Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: var(--canvas-bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  /* Compact editor topbar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--window-bg);
+    border-bottom: 1px solid var(--border-line);
+    flex-wrap: wrap;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text);
+    margin-right: 4px;
+  }
+  .brand-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2aabee, #229ed9);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .search-wrap {
+    flex: 1 1 220px;
+    min-width: 170px;
+    max-width: 380px;
+    position: relative;
+  }
+  .search {
+    width: 100%;
+    background: #242f3d;
+    border: none;
+    outline: none;
+    color: var(--text);
+    border-radius: 18px;
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+  .search::placeholder { color: #6c7883; }
+  .status {
+    font-size: 12px;
+    color: var(--ok);
+    white-space: nowrap;
+    margin-left: auto;
+    margin-right: 4px;
+  }
+  .tb-btn {
+    background: #242f3d;
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .tb-btn:hover { background: #2f3e4e; }
+  .tb-btn.primary { background: var(--accent-btn); color: #fff; font-weight: 600; }
+  .tb-btn.primary:hover { background: #5e96d1; }
+  .tb-btn.danger { color: var(--danger); }
+
+  /* Two-pane Telegram Desktop layout */
+  .app {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    min-height: 0;
+  }
+
+  /* Left flat folder sidebar */
+  .sidebar {
+    background: var(--window-bg);
+    border-right: 1px solid var(--border-line);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .side-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+  .folder-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 8px 16px;
+  }
+  .folder-list::-webkit-scrollbar,
+  .tg-scroll::-webkit-scrollbar { width: 6px; }
+  .folder-list::-webkit-scrollbar-thumb,
+  .tg-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,0.12);
+    border-radius: 3px;
+  }
+
+  .folder-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.1s;
+    margin-bottom: 1px;
+  }
+  .folder-row:hover { background: var(--window-bg-over); }
+  .folder-row.active { background: var(--window-bg-active); }
+  .folder-row.active .folder-count,
+  .folder-row.active .folder-sub { color: rgba(255,255,255,0.78); }
+  .folder-row.is-hidden { opacity: 0.42; }
+  .folder-row.dragging { opacity: 0.35; }
+  .folder-row.drop-into {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    background: rgba(106, 178, 242, 0.22);
+  }
+
+  .folder-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .folder-meta { flex: 1; min-width: 0; }
+  .folder-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .folder-sub {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .folder-count {
+    font-size: 11.5px;
+    color: var(--text-sub);
+    flex-shrink: 0;
+  }
+  .folder-actions {
+    display: none;
+    gap: 2px;
+    align-items: center;
+  }
+  .folder-row:hover .folder-actions { display: flex; }
+  .folder-row:hover .folder-count { display: none; }
+
+  /* Right authentic Telegram Settings column */
+  .main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--canvas-bg);
+  }
+  .main-head {
+    background: var(--window-bg);
+    border-bottom: 1px solid var(--border-line);
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .folder-title-input {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 600;
+    padding: 3px 6px;
+    border-radius: 6px;
+    min-width: 180px;
+    max-width: 340px;
+  }
+  .folder-title-input:hover, .folder-title-input:focus {
+    background: #242f3d;
+    border-color: #324354;
+    outline: none;
+  }
+  .folder-note-input {
+    flex: 1 1 200px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-sub);
+    font-size: 12.5px;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .folder-note-input:hover, .folder-note-input:focus {
+    background: #242f3d;
+    color: var(--text);
+    border-color: #324354;
+    outline: none;
+  }
+
+  /* Quick add toolbar */
+  .add-bar {
+    background: #131c26;
+    border-bottom: 1px solid var(--border-line);
+    padding: 7px 20px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .add-label { font-size: 12px; color: var(--text-sub); margin-right: 4px; }
+  .pill-btn {
+    background: #1d2a38;
+    color: var(--text);
+    border: 1px solid #2b3a4a;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .pill-btn:hover { background: #263647; border-color: var(--accent); color: var(--accent); }
+  .add-bar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  /* Centered Telegram Settings sheet */
+  .tg-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px 60px;
+  }
+  .tg-sheet {
+    max-width: 620px;
+    margin: 0 auto;
+    background: var(--window-bg);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+  .tg-search-banner {
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--accent);
+    background: rgba(106,178,242,0.08);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  /* Authentic Telegram Desktop rows */
+  .tg-row {
+    position: relative;
+    cursor: grab;
+    transition: background 0.1s;
+    user-select: none;
+  }
+  .tg-row:active { cursor: grabbing; }
+  .tg-row.is-hidden { opacity: 0.38; }
+  .tg-row.is-hidden .row-title { text-decoration: line-through; }
+  .tg-row.dragging { opacity: 0.3; }
+
+  /* Insertion bar indicator (above / below) */
+  .drop-before::before,
+  .drop-after::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(106, 178, 242, 0.9);
+    z-index: 30;
+    pointer-events: none;
+  }
+  .drop-before::before { top: -1px; }
+  .drop-after::after { bottom: -1px; }
+  .drop-before::after,
+  .folder-row.drop-before::before,
+  .folder-row.drop-after::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    height: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(106, 178, 242, 0.9);
+    border-radius: 2px;
+    z-index: 30;
+    pointer-events: none;
+  }
+  .tg-row.drop-before::after { display: none; }
+  .tg-row.drop-before .drop-dot,
+  .tg-row.drop-after .drop-dot,
+  .folder-row.drop-before .drop-dot,
+  .folder-row.drop-after .drop-dot {
+    display: block;
+  }
+  .drop-dot {
+    display: none;
+    position: absolute;
+    left: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px rgba(106, 178, 242, 0.95);
+    z-index: 31;
+    pointer-events: none;
+  }
+  .drop-before > .drop-dot { top: -4px; }
+  .drop-after > .drop-dot { bottom: -4px; }
+
+  /* Row hover actions overlay (clean, non-intrusive) */
+  .row-tools {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    display: none;
+    gap: 3px;
+    align-items: center;
+    background: #1d2a38;
+    border: 1px solid #2e4054;
+    border-radius: 8px;
+    padding: 3px 5px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.45);
+    z-index: 10;
+  }
+  .tg-row:hover .row-tools { display: flex; }
+  .tg-row.type-toggle:hover .tg-switch,
+  .tg-row.type-button:hover .tg-chevron,
+  .tg-row.type-select:hover .tg-select-val,
+  .tg-row.type-slider:hover .tg-slider-fake {
+    opacity: 0.12;
+  }
+  .mini-btn {
+    background: transparent;
+    color: var(--text);
+    border: none;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 12px;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .mini-btn:hover { background: #2c3e52; }
+  .mini-btn.danger:hover { color: var(--danger); }
+  .mini-sel {
+    background: #17212b;
+    color: var(--text);
+    border: 1px solid #2c3e52;
+    border-radius: 5px;
+    font-size: 11px;
+    padding: 2px 4px;
+    max-width: 125px;
+  }
+
+  /* Drag handle */
+  .drag-grip {
+    color: #4f6173;
+    font-size: 13px;
+    margin-right: 4px;
+    letter-spacing: -1px;
+    flex-shrink: 0;
+    cursor: grab;
+  }
+  .tg-row:hover .drag-grip { color: var(--accent); }
+
+  /* Type: toggle / button / select / slider (Telegram Desktop item row) */
+  .tg-item-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 20px;
+    min-height: 46px;
+  }
+  .tg-row.type-toggle:hover,
+  .tg-row.type-button:hover,
+  .tg-row.type-select:hover,
+  .tg-row.type-slider:hover {
+    background: var(--window-bg-over);
+  }
+  .row-text { flex: 1; min-width: 0; }
+  .row-title {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.32;
+    word-break: break-word;
+  }
+  .row-desc {
+    font-size: 12.5px;
+    color: var(--text-sub);
+    margin-top: 2px;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .row-note {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--note-fg);
+    background: rgba(255, 209, 102, 0.1);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+  .row-folder-chip {
+    display: inline-block;
+    margin-right: 6px;
+    font-size: 10.5px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    vertical-align: middle;
+  }
+
+  /* Authentic Telegram Desktop toggle switch */
+  .tg-switch {
+    position: relative;
+    width: 34px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--switch-off-bg);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.16s, opacity 0.12s;
+  }
+  .tg-switch::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -1px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #8b9aa8;
+    border: 2px solid var(--window-bg);
+    transition: transform 0.16s, background 0.16s;
+  }
+  .tg-switch.on {
+    background: rgba(82, 136, 193, 0.65);
+  }
+  .tg-switch.on::after {
+    transform: translateX(16px);
+    background: var(--accent);
+  }
+
+  .tg-chevron {
+    color: #5e7182;
+    font-size: 20px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: opacity 0.12s;
+  }
+  .tg-select-val {
+    color: var(--accent);
+    font-size: 13px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    transition: opacity 0.12s;
+  }
+  .tg-slider-fake {
+    width: 110px;
+    height: 4px;
+    border-radius: 2px;
+    background: #2f3e4e;
+    position: relative;
+    flex-shrink: 0;
+    transition: opacity 0.12s;
+  }
+  .tg-slider-fake::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 58%;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .tg-slider-fake::after {
+    content: "";
+    position: absolute;
+    left: 58%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Type: subsection (Заголовок раздела Telegram) */
+  .tg-row.type-subsection {
+    padding: 15px 20px 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tg-row.type-subsection:hover { background: rgba(106,178,242,0.05); }
+  .tg-subsection-title {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    flex: 1;
+  }
+
+  /* Type: divider (Полоса-разделитель Telegram) */
+  .tg-row.type-divider {
+    background: var(--divider-bg);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.45), inset 0 -1px 0 rgba(255,255,255,0.03);
+    min-height: 12px;
+    padding: 0;
+  }
+  .tg-row.type-divider.has-desc {
+    padding: 8px 20px 10px;
+  }
+  .tg-divider-bar {
+    min-height: 12px;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .tg-divider-desc {
+    color: var(--text-sub);
+    font-size: 12.5px;
+    line-height: 1.42;
+    padding-left: 8px;
+  }
+  .tg-row.type-divider:hover {
+    outline: 1px solid rgba(106,178,242,0.35);
+    outline-offset: -1px;
+  }
+
+  /* Type: text (Информационный текст Telegram) */
+  .tg-row.type-text {
+    padding: 9px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: rgba(14, 22, 33, 0.35);
+  }
+  .tg-row.type-text:hover { background: var(--window-bg-over); }
+  .tg-text-body {
+    flex: 1;
+    color: var(--text-sub);
+    font-size: 13px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Bottom drop zone inside sheet */
+  .drop-end {
+    position: relative;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    color: transparent;
+    transition: background 0.12s, color 0.12s;
+  }
+  .drop-end.active {
+    background: rgba(106, 178, 242, 0.1);
+    color: var(--accent);
+    border-top: 2px solid var(--accent);
+  }
+
+  .empty {
+    color: var(--text-sub);
+    font-size: 13px;
+    padding: 36px 20px;
+    text-align: center;
+  }
+
+  /* Dialogs */
+  dialog {
+    background: var(--window-bg);
+    color: var(--text);
+    border: 1px solid #263445;
+    border-radius: 12px;
+    padding: 18px 20px;
+    width: min(500px, 94vw);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  dialog::backdrop { background: rgba(0,0,0,0.62); }
+  .form-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .form-row label { font-size: 12px; color: var(--text-sub); }
+  .form-row input, .form-row textarea, .form-row select {
+    background: #242f3d;
+    border: 1px solid #304050;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13.5px;
+    width: 100%;
+    font-family: inherit;
+  }
+  .form-row input:focus, .form-row textarea:focus, .form-row select:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+  .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+  @media (max-width: 780px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 38vh 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border-line); }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="brand-dot">T</span>
+    <span>TiGram · Настройки</span>
+  </div>
+  <div class="search-wrap">
+    <input id="search" class="search" type="search" placeholder="Поиск по всем разделам и пунктам...">
+  </div>
+  <span id="status" class="status">Автосохранение активно</span>
+  <button class="tb-btn" id="btnUndo" title="Отменить (Ctrl+Z)">↶</button>
+  <button class="tb-btn" id="btnRedo" title="Повторить (Ctrl+Y)">↷</button>
+  <button class="tb-btn primary" id="btnBind" title="Привязать локальный JSON для автозаписи на диск">Привязать файл автосохранения</button>
+  <button class="tb-btn" id="btnDownload">Скачать JSON</button>
+  <button class="tb-btn" id="btnImport">Загрузить JSON</button>
+  <button class="tb-btn" id="btnCopy">Копировать JSON</button>
+  <button class="tb-btn danger" id="btnReset">Сброс</button>
+  <input id="fileInput" type="file" accept=".json,application/json" style="display:none">
+</div>
+
+<div class="app">
+  <!-- Flat single-level folder list -->
+  <aside class="sidebar">
+    <div class="side-head">
+      <span class="side-title" id="foldersCount">Папки настроек</span>
+      <button class="tb-btn primary" id="btnAddFolder">+ Папка</button>
+    </div>
+    <div class="folder-list" id="foldersList"></div>
+  </aside>
+
+  <!-- Authentic Telegram Desktop settings view -->
+  <main class="main">
+    <div class="main-head" id="folderHeader"></div>
+    <div class="add-bar">
+      <span class="add-label">Добавить:</span>
+      <button class="pill-btn" data-quick-add="toggle">+ Чекбокс</button>
+      <button class="pill-btn" data-quick-add="subsection">+ Заголовок</button>
+      <button class="pill-btn" data-quick-add="divider">+ Разделитель</button>
+      <button class="pill-btn" data-quick-add="text">+ Текст</button>
+      <button class="pill-btn" data-quick-add="button">+ Кнопка</button>
+      <button class="pill-btn" data-quick-add="select">+ Выбор</button>
+      <button class="pill-btn" data-quick-add="slider">+ Ползунок</button>
+      <div class="add-bar-right">
+        <span id="itemsCount">0 шт.</span>
+        <button class="tb-btn" id="btnToggleHidden">Скрытые: вкл</button>
+      </div>
+    </div>
+    <div class="tg-scroll">
+      <div class="tg-sheet" id="itemsSheet"></div>
+    </div>
+  </main>
+</div>
+
+<dialog id="itemDialog">
+  <form method="dialog" id="itemForm">
+    <h3 id="itemDlgTitle" style="margin:0 0 14px;font-size:16px">Пункт настройки</h3>
+    <div class="form-row">
+      <label>Тип элемента</label>
+      <select id="itType">
+        <option value="toggle">Чекбокс (переключатель)</option>
+        <option value="subsection">Заголовок подраздела</option>
+        <option value="divider">Разделитель (серая полоса)</option>
+        <option value="text">Текст (пояснение)</option>
+        <option value="button">Кнопка / переход</option>
+        <option value="select">Выбор значения</option>
+        <option value="slider">Ползунок</option>
+      </select>
+    </div>
+    <div class="form-row"><label id="itTitleLbl">Название</label><input id="itTitle"></div>
+    <div class="form-row"><label id="itDescLbl">Подзаголовок / описание</label><textarea id="itDesc" rows="3"></textarea></div>
+    <div class="form-row"><label>Комментарий (что сделать в реальном TiGram)</label><textarea id="itNote" rows="2" placeholder="Например: объединить с пунктом из AyuGram, удалить, поменять местами..."></textarea></div>
+    <div class="form-row"><label>Служебный ID</label><input id="itId"></div>
+    <div class="form-row" style="flex-direction:row;align-items:center;gap:8px">
+      <input id="itHidden" type="checkbox" style="width:auto">
+      <label style="margin:0;color:var(--text)">Скрыть / удалить в TiGram</label>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="tb-btn" id="itCancel">Отмена</button>
+      <button type="submit" class="tb-btn primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="deleteFolderDialog">
+  <h3 style="margin:0 0 8px;font-size:16px">Удалить папку</h3>
+  <p id="delFolderMsg" style="font-size:13px;color:var(--text-sub);margin:0 0 12px"></p>
+  <div class="form-row" id="moveTargetWrap">
+    <label>Переместить пункты в папку:</label>
+    <select id="delMoveTarget"></select>
+  </div>
+  <div class="dlg-actions">
+    <button class="tb-btn" id="dfCancel">Отмена</button>
+    <button class="tb-btn primary" id="dfMove">Переместить и удалить</button>
+    <button class="tb-btn danger" id="dfDrop">Удалить всё</button>
+  </div>
+</dialog>
+
+<script>
+const STORAGE_KEY = "tigram_settings_layout_v1";
+const INITIAL_DATA = {
+  "schemaVersion": 2,
+  "client": "TiGram",
+  "folders": [
+    {
+      "id": "root/main_menu",
+      "title": "Главное меню настроек",
+      "source": "telegram",
+      "note": "Порядок пунктов на главном экране Настройки",
+      "hidden": false,
+      "items": [
+        {
+          "id": "root/ayu_prefs",
+          "title": "Настройки TiGram (AyuGram)",
+          "description": "Ghost Mode, Фильтры, Общие, Оформление, Чаты, Другое",
+          "type": "button",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/my_account",
+          "title": "Мой аккаунт",
+          "description": "Профиль, имя, телефон, юзернейм, био",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/makugram_features",
+          "title": "Функции TiGram (MakuGram)",
+          "description": "Модерация, приватность, обои, плагины, Material You",
+          "type": "button",
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/div_1",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/notifications",
+          "title": "Уведомления и звуки",
+          "description": "Стандартные настройки уведомлений Telegram",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/privacy",
+          "title": "Конфиденциальность",
+          "description": "Пароль, сессии, чёрный список, приватность",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/chat_settings",
+          "title": "Настройки чатов",
+          "description": "Темы, фон, шрифт, автозагрузка",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/folders",
+          "title": "Папки с чатами",
+          "description": "Фильтры и вкладки диалогов",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/advanced",
+          "title": "Продвинутые настройки",
+          "description": "Прокси, кэш, автообновление, экспорт",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/devices",
+          "title": "Устройства",
+          "description": "Активные сеансы",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/power",
+          "title": "Энергосбережение",
+          "description": "Отключение анимаций и эффектов",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/language",
+          "title": "Язык",
+          "description": "Русский",
+          "type": "select",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/div_2",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/scale",
+          "title": "Масштаб интерфейса",
+          "description": "100% — 300%",
+          "type": "slider",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/div_3",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/credits",
+          "title": "Telegram Stars",
+          "description": "Баланс и история звёзд",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/gift_premium",
+          "title": "Подарить Premium",
+          "description": "Подарки Telegram Premium",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/div_4",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/faq",
+          "title": "Вопросы о Telegram",
+          "description": "FAQ",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/features",
+          "title": "Возможности Telegram",
+          "description": "Официальный канал советов",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "root/ask_question",
+          "title": "Задать вопрос",
+          "description": "Поддержка",
+          "type": "button",
+          "source": "telegram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "plugins/main",
+      "title": "Плагины (Python SDK)",
+      "source": "plugins",
+      "note": "Настройки и менеджер плагинов (.plugin / .py)",
+      "hidden": false,
+      "items": [
+        {
+          "id": "plugins/sub_mgr",
+          "title": "Управление плагинами",
+          "description": "",
+          "type": "subsection",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/open_file",
+          "title": "Открыть файл плагина (.plugin / .py)",
+          "description": "Выбор и установка плагина с диска",
+          "type": "button",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/open_folder",
+          "title": "Открыть папку плагинов",
+          "description": "Открыть директорию плагинов в проводнике",
+          "type": "button",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/install_examples",
+          "title": "Установить примеры плагинов",
+          "description": "quick_commands.plugin и deleted_logger.plugin",
+          "type": "button",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/reload_all",
+          "title": "Перезагрузить все плагины",
+          "description": "Повторно загрузить Python-модули",
+          "type": "button",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/safe_mode",
+          "title": "Безопасный режим",
+          "description": "Временно отключить запуск пользовательских плагинов",
+          "type": "toggle",
+          "checked": false,
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/div_1",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/sub_installed",
+          "title": "Установленные плагины",
+          "description": "",
+          "type": "subsection",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "plugins/hint",
+          "title": "Подсказка",
+          "description": "ПКМ по плагину: настройки, открыть файл, логи, удалить.",
+          "type": "text",
+          "source": "plugins",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "ayu/settings_ayu",
+      "title": "TiGram Ghost",
+      "source": "ayu",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "ayu/ghostModeToggle",
+          "title": "Режим призрака",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/markReadAfterAction",
+          "title": "Читать при действиях",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/useScheduledMessages",
+          "title": "Использовать отложку",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/sendWithoutSound",
+          "title": "Отправлять без звука",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/suggestGhostModeBeforeViewingStory",
+          "title": "Предлагать призрака для сторис",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_ayu.cpp/sub_5",
+          "title": "Режим шпиона",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/saveDeletedMessages",
+          "title": "Сохранять удалённые сообщения",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/saveMessagesHistory",
+          "title": "Сохранять историю правок",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_ayu.cpp/div_8",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/saveForBots",
+          "title": "Сохранять в чатах с ботами",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_ayu.cpp/sub_10",
+          "title": "Другое",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/localPremium",
+          "title": "Локальный Telegram Premium",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/disableAds",
+          "title": "Отключить рекламу",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_ayu.cpp/div_13",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "ayu/settings_filters",
+      "title": "Фильтры",
+      "source": "ayu",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "ayu/settings_filters.cpp/sub_0",
+          "title": "Фильтры сообщений",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/filtersEnabled",
+          "title": "Включить фильтры",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/filtersEnabledInChats",
+          "title": "Включить общие фильтры в чатах",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hideFromBlocked",
+          "title": "Скрывать от пользователей в ЧС",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_filters.cpp/div_4",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/sharedFilters",
+          "title": "Общие фильтры",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/shadowBanIds",
+          "title": "Теневой бан",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "ayu/settings_general",
+      "title": "Общие",
+      "source": "ayu",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "ayu/settings_general.cpp/sub_0",
+          "title": "Translate",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/translationProvider",
+          "title": "Провайдер перевода",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showPeerId",
+          "title": "Показывать ID диалога",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_general.cpp/div_3",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_general.cpp/sub_4",
+          "title": "Основные",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/disableStories",
+          "title": "Скрыть сторис",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/disableOpenLinkWarning",
+          "title": "Отключить предупреждение при открытии ссылок",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/similarChannels",
+          "title": "Отключить похожие каналы",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/disableNotificationsDelay",
+          "title": "Отключить задержку уведомлений",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_general.cpp/div_9",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/filterZalgo",
+          "title": "Фильтр \"Zalgo\"",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/improveLinkPreviews",
+          "title": "Улучшить предпросмотр ссылок",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/confirmations",
+          "title": "Подтверждения",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showMessageSeconds",
+          "title": "Показывать секунды у сообщений",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_general.cpp/div_14",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_general.cpp/sub_15",
+          "title": "Webview",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/spoofWebviewAsAndroid",
+          "title": "Подменять платформу как Android",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/biggerWindow",
+          "title": "Увеличить размер окна",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "ayu/settings_appearance",
+      "title": "Оформление",
+      "source": "ayu",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "ayu/appIcon",
+          "title": "Иконка приложения",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/div_1",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hideNotificationBadge",
+          "title": "Скрыть счётчик уведомлений на иконке",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/div_3",
+          "title": "Разделитель",
+          "description": "Скрывает счётчик уведомлений на иконке приложения на панели задач и в трее.",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/avatarCorners",
+          "title": "Закругление аватарок",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/avatarCornersSlider",
+          "title": "avatarCornersSlider",
+          "description": "",
+          "type": "slider",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/singleCornerRadius",
+          "title": "Единое закругление",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/div_7",
+          "title": "Разделитель",
+          "description": "Форумы будут иметь ту же форму, что и чаты.",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/sub_8",
+          "title": "Оформление",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/materialSwitches",
+          "title": "Переключатели в стиле MD3",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/disableCustomBackgrounds",
+          "title": "Отключить кастомные фоны",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hidePremiumStatuses",
+          "title": "Скрыть премиум статусы",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/monoFont",
+          "title": "Шрифт кода",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/div_13",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/sub_14",
+          "title": "Папки",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hideNotificationCounters",
+          "title": "Скрыть счётчики уведомлений на папках",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hideAllChatsFolder",
+          "title": "Скрыть \"Все чаты\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/div_17",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/sub_18",
+          "title": "Трей",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showGhostToggleInTray",
+          "title": "Включить режим призрака",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showStreamerToggleInTray",
+          "title": "Включить режим стримера",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/div_21",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_appearance.cpp/sub_22",
+          "title": "Боковое меню",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showMyProfileInDrawer",
+          "title": "My Profile",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showBotsInDrawer",
+          "title": "Bots",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showNewGroupInDrawer",
+          "title": "New Group",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showNewChannelInDrawer",
+          "title": "New Channel",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showContactsInDrawer",
+          "title": "Contacts",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showCallsInDrawer",
+          "title": "Calls",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showSavedMessagesInDrawer",
+          "title": "Saved Messages",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showLReadToggleInDrawer",
+          "title": "Прочитать всё локально",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showSReadToggleInDrawer",
+          "title": "Прочитать всё на сервере",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showMoneyInDrawer",
+          "title": "Money",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showNewsInDrawer",
+          "title": "News",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showNightModeToggleInDrawer",
+          "title": "Night Mode",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showGhostToggleInDrawer",
+          "title": "Режим призрака",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showStreamerToggleInDrawer",
+          "title": "Режим стримера",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "ayu/settings_chats",
+      "title": "Чаты",
+      "source": "ayu",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "ayu/settings_chats.cpp/sub_0",
+          "title": "Stickers and emoji",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showOnlyAddedEmojisAndStickers",
+          "title": "Показывать только добавленные стикеры и смайлики",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/unlimitedRecentStickers",
+          "title": "Бесконечные недавние стикеры",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hideReactions",
+          "title": "Скрыть реакции",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_4",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/sub_5",
+          "title": "Groups and Channels",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/channelBottomButton",
+          "title": "Нижняя кнопка в каналах",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/quickAdminShortcuts",
+          "title": "Быстрые админ-действия",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/disableGreetingSticker",
+          "title": "Отключить приветственный стикер",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/autoRunWidgets",
+          "title": "Run Widgets Automatically",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showMessageShot",
+          "title": "Показывать ф-ию снимка сообщений",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_11",
+          "title": "Разделитель",
+          "description": "Позволяет сделать скриншот выделенных сообщений.",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/sub_12",
+          "title": "Messages",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/replaceBottomInfoWithIcons",
+          "title": "Заменить иконками",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/deletedMark",
+          "title": "Метка удалёнок",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/editedMark",
+          "title": "Метка изменённого",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/removeMessageTail",
+          "title": "Убрать хвост у сообщений",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showForwardsCount",
+          "title": "Show Forwards Count",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/hideFastShare",
+          "title": "Скрыть боковую кнопку \"Поделиться\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/simpleQuotesAndReplies",
+          "title": "Отключить цветные ответы",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/semiTransparentDeletedMessages",
+          "title": "Полупрозрачные удалёнки",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_21",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/messageBubbleRadius",
+          "title": "Закругление сообщений",
+          "description": "",
+          "type": "slider",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_23",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/wideMultiplier",
+          "title": "Размер сообщений (мультипликатор)",
+          "description": "",
+          "type": "slider",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_25",
+          "title": "Разделитель",
+          "description": "Вы можете изменить ширину сообщений для более комфортного использования на широких мониторах.",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/sub_26",
+          "title": "Элементы контекстного меню",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showReactionsPanelInContextMenu",
+          "title": "Панель реакций",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showViewsPanelInContextMenu",
+          "title": "Панель просмотров",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showHideMessageInContextMenu",
+          "title": "Скрыть",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showUserMessagesInContextMenu",
+          "title": "Сообщения пользователя",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showMessageDetailsInContextMenu",
+          "title": "Детали",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showRepeatMessageInContextMenu",
+          "title": "Повторить сообщение",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showAddFilterInContextMenu",
+          "title": "Добавить фильтр",
+          "description": "",
+          "type": "select",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_34",
+          "title": "Разделитель",
+          "description": "Расширенные пункты меню будут показаны, если вы зажмёте клавишу CTRL или SHIFT при клике правой кнопкой мыши на сообщение.",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/sub_35",
+          "title": "Элементы поля сообщения",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showAttachButtonInMessageField",
+          "title": "Вложение",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showCommandsButtonInMessageField",
+          "title": "Команды",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showAutoDeleteButtonInMessageField",
+          "title": "TTL",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showEmojiButtonInMessageField",
+          "title": "Эмодзи и стикеры",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showMicrophoneButtonInMessageField",
+          "title": "Запись голосового сообщения",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showGiftButtonInMessageField",
+          "title": "Gift",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showAiEditorButtonInMessageField",
+          "title": "AI Editor",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/div_43",
+          "title": "Разделитель",
+          "description": "",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_chats.cpp/sub_44",
+          "title": "Всплывающие окна поля сообщения",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showAttachPopup",
+          "title": "Вложение",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/showEmojiPopup",
+          "title": "Эмодзи и стикеры",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "ayu/settings_other",
+      "title": "Другое",
+      "source": "ayu",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "ayu/donate",
+          "title": "Поддержка",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/crashReporting",
+          "title": "Отчёты об ошибках",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_other.cpp/div_2",
+          "title": "Разделитель",
+          "description": "Когда эта опция включена, вам предложат отправить сообщение об ошибке после непредвиденного завершения работы приложения. Отправлять или нет — решаете вы.",
+          "type": "divider",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/reduceNetworkActivity",
+          "title": "Reduce Network Activity",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/registerUrlScheme",
+          "title": "Ассоциировать ссылки с TiGram",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/resetSettings",
+          "title": "Сбросить настройки",
+          "description": "",
+          "type": "button",
+          "checked": false,
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "ayu/settings_other.cpp/sub_6",
+          "title": "Другое",
+          "description": "",
+          "type": "subsection",
+          "source": "ayu",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowMessagesBox",
+      "title": "Сообщения",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowMessagesBox/searchUserMessagesInChat",
+          "title": "Поиск сообщений пользователя в чате",
+          "description": "Добавляет пункт в контекстное меню сообщения для быстрого поиска всех сообщений автора в текущей группе.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/showUnreadFilterButton",
+          "title": "Кнопка \"Только непрочитанные\" над чатами",
+          "description": "Отображает кнопку над списком чатов для быстрого показа только непрочитанных диалогов в один клик.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/showArchiveButtonInTopBar",
+          "title": "Вынести архив в кнопку над чатами",
+          "description": "Убирает \"Архив\" из списка чатов и бокового меню, перенося его в компактную кнопку справа от строки поиска над списком чатов.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/forwardWithoutAuthor",
+          "title": "Переслать без автора",
+          "description": "Добавляет пункт \"Переслать без автора\" в контекстное меню сообщений.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/replyPrivatelyEnabled",
+          "title": "Ответить лично",
+          "description": "Добавляет в контекстное меню сообщений в группах пункт \"Ответить лично\" сразу под кнопкой \"Ответить\". Отображается только если отправителю можно написать в личные сообщения.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/increaseMessageSelectLimit",
+          "title": "Увеличить лимит выделяемых сообщений с 100 до 1000",
+          "description": "Позволяет одновременно выделять до 1000 сообщений в чатах и медиа для их пересылки или удаления.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/showExactTime",
+          "title": "Точное время сообщений (с секундами)",
+          "description": "Отображать время отправленных сообщений с точностью до секунды (ЧЧ:ММ:СС).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/spamFilterEnabled",
+          "title": "Локальный спам-фильтр по ключевым словам",
+          "description": "Скрывать сообщения со скрываемыми словами в чатах и в личных сообщениях.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/currencyConverter",
+          "title": "Конвертер валют",
+          "description": "Автоматически подсвечивает суммы в сообщениях (например, \"15 рублей\", \"10M IDR\", \"100$\") и показывает их конвертацию при наведении или клике.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMessagesBox/item_9",
+          "title": "Создание картинок из сообщений",
+          "description": "Позволяет создавать красивые квадратные картинки 1:1 из забавных диалогов с друзьями. Добавляет пункт \"Создать картинку\" в меню по троеточию в личных сообщениях и группах (выбор из последних 10 сообщений с настройкой фона).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowPrivacyBox",
+      "title": "Приватность и безопасность",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowPrivacyBox/bypassRestrictedContent",
+          "title": "Разрешить копирование и сохранение контента",
+          "description": "Снимает ограничения на пересылку, сохранение медиа, копирование текста и скриншоты в защищённых каналах и группах (при пересылке защищённых сообщений они копируются с сохранением текста, медиа и указанием автора в конце).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowPrivacyBox/quickMassDeleteMyMessages",
+          "title": "Массовое удаление сообщений за период",
+          "description": "Добавляет в меню диалога пункт для быстрого удаления сообщений за сегодня, неделю, месяц или всё время.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowPrivacyBox/hideMessagesFromBlocked",
+          "title": "Скрывать сообщения от заблокированных",
+          "description": "Не отображать сообщения заблокированных пользователей в общих чатах и группах.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowPrivacyBox/hidePhoneNumberInSettings",
+          "title": "Спрятать номер телефона из профиля и настроек",
+          "description": "Скрывает номер телефона в вашем профиле, в шапке настроек и в меню редактирования для защиты от случайной демонстрации.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowPrivacyBox/item_4",
+          "title": "Секретные папки в архиве",
+          "description": "Позволяет создавать в архиве локальные папки с паролем и скрывать в них выбранные каналы и чаты. При потере пароля достаточно удалить папку или отключить функцию - все чаты безопасно вернутся на свои места.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowModerationBox",
+      "title": "Модерация чатов",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowModerationBox/showAdminLogButtonInTopBar",
+          "title": "Вынести логи в отдельную кнопку сверху",
+          "description": "Добавляет кнопку \"Недавние действия\" в верхнюю панель чата слева от троеточия в группах и каналах, где у вас есть права администратора.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowModerationBox/quickBanInRequests",
+          "title": "Кнопка \"Забанить\" в заявках",
+          "description": "Добавляет кнопку быстрого бана прямо рядом с кнопками одобрения и отклонения заявок на вступление.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowModerationBox/massJoinRequests",
+          "title": "Кнопки \"Принять всех\" и \"Отклонить всех\"",
+          "description": "Отображать кнопки для массового одобрения или отклонения всех заявок на вступление в группу или канал.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowModerationBox/massBanSelectedMessages",
+          "title": "Массовый бан авторов выделенных сообщений",
+          "description": "Добавляет кнопку бана в верхнюю панель и контекстное меню при выделении сообщений - позволяет забанить авторов очередью без удаления их сообщений.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowModerationBox/showNewbieBadge",
+          "title": "Бейдж \"Новичок\" в чатах",
+          "description": "Отображать бейдж \"Новичок\" рядом с именем участников, недавно вступивших в чат.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowProfileBox",
+      "title": "Профиль и информация",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowProfileBox/showProfileDetails",
+          "title": "Показывать ID аккаунта",
+          "description": "Отображать числовой ID (с копированием в буфер по клику) в профиле пользователя.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowProfileBox/disableStories",
+          "title": "Отключить сторис",
+          "description": "Полностью скрывает истории пользователей и каналов: ободки на аватарках, верхнюю панель историй, кнопку создания истории, раздел в профиле и в архиве.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowProfileBox/autoRefreshChannelSubscribers",
+          "title": "Автообновление счётчика подписчиков (10 сек)",
+          "description": "Автоматически обновляет количество подписчиков открытого канала в шапке и профиле каждые 10 секунд.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowProfileBox/showChannelForwards",
+          "title": "Отображать количество пересылок на постах в каналах",
+          "description": "Отображает счётчик пересылок (репостов) со стрелкой рядом со счётчиком просмотров на постах в каналах.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowHiddenUsersCategoryBox",
+      "title": "Скрытие пользователей",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowHiddenUsersCategoryBox/hiddenUsersEnabled",
+          "title": "Скрытые пользователи (спойлер и маска)",
+          "description": "Маскирует выбранных пользователей под именем \"Скрытый пользователь\" с аватаркой удалённого аккаунта, прячет их текст и медиа под спойлер и глушит уведомления (без блокировки в Telegram).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowHiddenUsersCategoryBox/fullHiddenUsersEnabled",
+          "title": "Полное скрытие пользователей (исчезновение)",
+          "description": "Полностью убирает выбранных пользователей из списка чатов, поиска и списка участников, а их сообщения, ответы, статусы набора и уведомления вообще не отображает (без блокировки в Telegram).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowAppearanceBox",
+      "title": "Внешний вид списка чатов",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowAppearanceBox/compactChatList",
+          "title": "Компактный список чатов",
+          "description": "Скрывает строку предпросмотра последнего сообщения и уменьшает высоту строк чатов, умещая в два раза больше диалогов на экране.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowAppearanceBox/compactChatList",
+          "title": "Показывать чаты в виде плиточной сетки",
+          "description": "Отображает список чатов в виде квадратных аватарок-плиток в несколько колонок (от 2 до 6). Количество колонок можно менять в настройках или перетягиванием границы панели чатов.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowAppearanceBox/disableReactionNotifications",
+          "title": "Отключить уведомления о реакциях",
+          "description": "Отключает иконку сердечка в левом меню чатов, а также счетчик реакций справа снизу в уже открытой переписке.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowAppearanceBox/item_3",
+          "title": "Вернуть статус \"Печатает...\" у чатов в миниатюре",
+          "description": "В 2020 году в Telegram изменилась механика отображения статуса набора текста, после чего индикатор на миниатюрах чатов в левой панели был убран. Эта функция возвращает анимацию из трех точек на аватарках и статус \"Печатает...\" в списке чатов, соблюдая все правила конфиденциальности Telegram.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowLiveWallpapersBox",
+      "title": "Живые обои",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowLiveWallpapersBox/liveWallpapersEnabled",
+          "title": "Включить систему живых обоев",
+          "description": "Добавляет в меню переписки по троеточию пункт \"Живые обои\". Вы сможете выбрать MP4 или GIF с компьютера либо из вашей библиотеки GIF в Telegram и настроить кадрирование под окно чата. Использование живых обоев может достаточно сильно увеличить потребление оперативной памяти.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowLiveWallpapersBox/liveWallpapersKeepPlayingMinimized",
+          "title": "Не останавливать обои при сворачивании TiGram",
+          "description": "Обои продолжат воспроизводиться в фоне и не будут ставиться на паузу при сворачивании окна, что убирает задержки и подвисания при возврате в TiGram.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowFavoritePeersCategoryBox",
+      "title": "Любимые каналы и чаты",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowFavoritePeersCategoryBox/showFavoriteChannelsInMenu",
+          "title": "Вынести любимые каналы в меню",
+          "description": "Прямо как во ВКонтакте старой эпохи - вы можете добавить свои любимые Telegram-каналы, и они будут отображаться в боковом меню при его открытии (до 10 каналов).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowFavoritePeersCategoryBox/showFavoriteChatsInMenu",
+          "title": "Вынести любимые чаты в меню",
+          "description": "Функция работает аналогично добавлению каналов в меню. Вы можете добавить до 10 любимых чатов и групп.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowSideMenuBox",
+      "title": "Боковое меню",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowSideMenuBox/showMakuGramInMenu",
+          "title": "Вынести настройки TiGram в меню",
+          "description": "Обычно функции TiGram находятся внутри настроек Telegram в самом верху, но их можно вынести в боковое меню отдельным пунктом сразу под кнопкой \"Настройки\".",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/showProxyInMenu",
+          "title": "Вынести настройки прокси в меню",
+          "description": "Настройки прокси будут находиться в самом верху бокового меню сразу под кнопкой \"Мой профиль\". Полезно для России и стран, где Telegram работает нестабильно, чтобы не искать кнопку далеко в настройках.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/quickAccountSwitch",
+          "title": "Быстрая смена аккаунта",
+          "description": "Позволяет мгновенно переключаться между двумя последними активными аккаунтами по нажатию правой кнопки мыши на кнопку раскрытия бокового меню.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideMyProfileButton",
+          "title": "Скрыть кнопку \"Мой профиль\"",
+          "description": "Скрывает кнопку \"Мой профиль\" из бокового меню. Изменить аватарку, имя, юзернейм и другие данные аккаунта по-прежнему можно в разделе \"Настройки\".",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideAddAccountButton",
+          "title": "Убрать кнопку \"Добавить аккаунт\"",
+          "description": "Скрывает кнопку \"Добавить аккаунт\" под списком аккаунтов в боковом меню. Вы сможете добавить новый аккаунт, нажав на \"Добавить аккаунт\" под своим именем и аватаркой - этот текст появится на месте кнопки смены эмодзи-статуса и рекламы Telegram Premium.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/disableNewsFeed",
+          "title": "Убрать новостную ленту",
+          "description": "Убирает раздел \"Новости\" из бокового меню, а также кнопки добавления каналов в новостную ленту.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideWalletButton",
+          "title": "Убрать кнопку \"Деньги\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideCreateChannelButton",
+          "title": "Скрыть кнопку \"Создать канал\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideContactsButton",
+          "title": "Скрыть вкладку \"Контакты\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideCallsButton",
+          "title": "Скрыть вкладку \"Звонки\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideNightModeButton",
+          "title": "Скрыть кнопку \"Ночной режим\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/hideCreateGroupButton",
+          "title": "Скрыть кнопку \"Создать группу\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowSideMenuBox/item_12",
+          "title": "Скрыть кнопку \"Избранные\"",
+          "description": "",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowContextMenuBox",
+      "title": "Контекстное меню",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowContextMenuBox/dialog",
+          "title": "Открыть окно «Контекстное меню»",
+          "description": "Специальный диалог (управление списком / вводом / выбором)",
+          "type": "button",
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowRecentReadPostsSettingsBox",
+      "title": "Недавно прочитанные посты",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowRecentReadPostsSettingsBox/recentReadPostsEnabled",
+          "title": "Включить недавно прочитанные посты",
+          "description": "Добавляет пункт \"Недавно прочитанные\" в боковое меню сразу над \"Избранное\". Открывает отдельную ленту недавно прочитанных постов из каналов с аватарками авторов и мгновенным переходом к публикации по клику.\n\nИстория хранится только локально в AppData (TiGram\\\\recent_read_posts.json) и никуда не передаётся. По истечении выбранного срока старые записи автоматически удаляются, а файл обновляется заново.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowMediaBox",
+      "title": "Медиа",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowMediaBox/alwaysZoomMediaToScreen",
+          "title": "Всегда открывать медиа по размеру экрана",
+          "description": "Автоматически растягивать изображения и медиафайлы до границ окна по соотношению сторон при открытии (аналогично нажатию на колёсико мыши).",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMediaBox/videoVolumeWheel",
+          "title": "Регулировка громкости колесиком мыши",
+          "description": "При просмотре видео в полноэкранном режиме колесико мыши регулирует громкость звука вместо переключения на следующее или предыдущее медиа.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMediaBox/sendMediaHighQuality",
+          "title": "Отправлять медиа в высоком качестве",
+          "description": "Автоматически включает отправку фото и медиа в максимальном HD-качестве (до 2560px) по умолчанию без необходимости каждый раз переключать режим.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMediaBox/showMediaResolution",
+          "title": "Показывать разрешение",
+          "description": "Отображает разрешение изображения или видео в полноэкранном режиме просмотра медиа.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMediaBox/fullscreenMediaSelection",
+          "title": "Добавить выделение медиа в полноэкранном режиме",
+          "description": "Позволяет выделять и пересылать медиа при полноэкранном просмотре, сохраняя выделение при возврате в чат.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowMediaBox/expandMediaSendDialog",
+          "title": "Расширить окно отправки медиа",
+          "description": "Увеличивает ширину окна предпросмотра при отправке фото и видео, а также расширяет поле ввода подписи по высоте для комфортного написания длинного текста.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowNotificationsBox",
+      "title": "Уведомления",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowNotificationsBox/item_0",
+          "title": "Кнопка \"Заглушить все уведомления на 30 минут\" на уведомлении",
+          "description": "Добавляет иконку колокольчика слева от кнопки \"Ответить\" во всплывающем уведомлении Telegram. По нажатию глобально отключает все уведомления Telegram на 30 минут, после чего автоматически включает их обратно.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowNotificationsBox/item_1",
+          "title": "Кнопка \"Копировать в буфер обмена\" на уведомлении",
+          "description": "Добавляет иконку копирования справа от кнопки \"Ответить\" во всплывающем уведомлении Telegram, чтобы сразу скопировать текст сообщения в буфер обмена в один клик.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowNotificationsBox/item_2",
+          "title": "Скрыть кнопку \"Ответить\"",
+          "description": "Убирает кнопку \"Ответить\" из всплывающих уведомлений Telegram. Если включены кнопки копирования в буфер обмена и отключения уведомлений на 30 минут, обе кнопки аккуратно расположатся справа снизу.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowChannelToolsBox",
+      "title": "Поиск переписок, постов и каналов",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowChannelToolsBox/dialog",
+          "title": "Открыть окно «Поиск переписок, постов и каналов»",
+          "description": "Специальный диалог (управление списком / вводом / выбором)",
+          "type": "button",
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowGhostModeBox",
+      "title": "Режим невидимки",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowGhostModeBox/ghostMode",
+          "title": "Включить полный режим невидимки",
+          "description": "Включает сразу все параметры невидимки ниже в один клик. Вы также можете настроить каждый пункт отдельно.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowGhostModeBox/ghostHideOnline",
+          "title": "Не передавать статус \"В сети\"",
+          "description": "Собеседники всегда видят статус \"был(а) недавно\", даже когда окно активно или вы отправляете сообщения.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowGhostModeBox/hideTypingStatus",
+          "title": "Не передавать статус набора текста",
+          "description": "Собеседники не будут видеть, когда вы печатаете текст, выбираете стикер или записываете голосовое/видеосообщение.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowGhostModeBox/ghostHideStoriesView",
+          "title": "Анонимный просмотр историй",
+          "description": "Просмотр историй пользователей и каналов без отметки о просмотре и без попадания в список зрителей.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowGhostModeBox/ghostMarkRead",
+          "title": "Не отмечать сообщения прочитанными",
+          "description": "Входящие сообщения, голосовые и видеокружки остаются непрочитанными и непрослушанными на сервере.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowGhostModeBox/showGhostModeInMenu",
+          "title": "Вынести переключатель режима невидимки в боковое меню",
+          "description": "Добавляет переключатель \"Режим невидимки\" в отдельную секцию бокового меню над основным списком. Включает и отключает все функции режима невидимки сразу и синхронизируется с настройками.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowStreamerModeBox",
+      "title": "Режим стримера",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowStreamerModeBox/streamerMode",
+          "title": "Включить режим стримера",
+          "description": "Скрывает номера телефонов и числовой ID профилей, а также размывает все аватарки пользователей и каналов во всём приложении для защиты личных данных при записи видео, демонстрации экрана или стриминге.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        },
+        {
+          "id": "makugram/ShowStreamerModeBox/showStreamerModeInMenu",
+          "title": "Вынести переключатель режима стримера в боковое меню",
+          "description": "Добавляет переключатель \"Режим стримера\" в отдельную секцию бокового меню над основным списком для быстрого включения и отключения.",
+          "type": "toggle",
+          "checked": true,
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowUiStyleBox",
+      "title": "Стиль интерфейса (Material You)",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowUiStyleBox/sub_0",
+          "title": "Акцентный цвет Material You",
+          "description": "",
+          "type": "subsection",
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/link_17",
+      "title": "Плагины",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/link/::Settings::PluginsId(",
+          "title": "Переход в раздел: Плагины",
+          "description": "Открывает ::Settings::PluginsId(",
+          "type": "button",
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "id": "makugram/ShowAboutBox",
+      "title": "О TiGram",
+      "source": "makugram",
+      "note": "",
+      "hidden": false,
+      "items": [
+        {
+          "id": "makugram/ShowAboutBox/dialog",
+          "title": "Открыть окно «О TiGram»",
+          "description": "Специальный диалог (управление списком / вводом / выбором)",
+          "type": "button",
+          "source": "makugram",
+          "note": "",
+          "hidden": false
+        }
+      ]
+    }
+  ]
+};
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+let state = loadState();
+let selectedFolderId = state.folders[0]?.id || null;
+let showHidden = true;
+let searchQuery = "";
+let undoStack = [];
+let redoStack = [];
+let fileHandle = null;
+let editingItemCtx = null;
+let dragData = null;
+let dropPos = null; // "before" | "after"
+let pendingDeleteFolderId = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.folders)) return parsed;
+    }
+  } catch (e) {}
+  return clone(INITIAL_DATA);
+}
+
+function nowTime() {
+  return new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function setStatus(text, isErr = false) {
+  const el = document.getElementById("status");
+  el.textContent = text;
+  el.style.color = isErr ? "var(--danger)" : "var(--ok)";
+}
+
+async function saveState(pushUndo = false, prevSnapshot = null) {
+  if (pushUndo && prevSnapshot) {
+    undoStack.push(prevSnapshot);
+    if (undoStack.length > 50) undoStack.shift();
+    redoStack = [];
+  }
+  state.updatedAt = new Date().toISOString();
+  const payload = JSON.stringify(state, null, 2);
+  try {
+    localStorage.setItem(STORAGE_KEY, payload);
+  } catch (e) {
+    setStatus("Ошибка сохранения", true);
+    return;
+  }
+  if (fileHandle) {
+    try {
+      const writable = await fileHandle.createWritable();
+      await writable.write(payload);
+      await writable.close();
+      setStatus(`Сохранено в файл (${nowTime()})`);
+      return;
+    } catch (e) {
+      setStatus(`В браузер (${nowTime()}), файл недоступен`, true);
+      return;
+    }
+  }
+  setStatus(`Сохранено (${nowTime()})`);
+}
+
+function mutate(fn) {
+  const prev = JSON.stringify(state);
+  fn();
+  saveState(true, prev);
+  render();
+}
+
+function getFolder(id) {
+  return state.folders.find((f) => f.id === id);
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function iconColor(src) {
+  return {
+    telegram: "#5288c1",
+    ayu: "#2da6e0",
+    makugram: "#8c65e0",
+    plugins: "#46b86e",
+    custom: "#e5a93c",
+  }[src] || "#5288c1";
+}
+
+function clearDropIndicators() {
+  document.querySelectorAll(".drop-before, .drop-after, .drop-into").forEach((el) => {
+    el.classList.remove("drop-before", "drop-after", "drop-into");
+  });
+  document.querySelectorAll(".drop-end.active").forEach((el) => el.classList.remove("active"));
+}
+
+function render() {
+  const fList = document.getElementById("foldersList");
+  const totalItems = state.folders.reduce((a, f) => a + f.items.length, 0);
+  document.getElementById("foldersCount").textContent = `Папки (${state.folders.length}) · ${totalItems} п.`;
+  fList.innerHTML = "";
+
+  state.folders.forEach((f, idx) => {
+    const row = document.createElement("div");
+    row.className = "folder-row" + (f.id === selectedFolderId && !searchQuery ? " active" : "") + (f.hidden ? " is-hidden" : "");
+    row.draggable = true;
+    row.dataset.fid = f.id;
+    const letter = (f.title || "?").trim().charAt(0).toUpperCase();
+    row.innerHTML = `
+      <span class="drop-dot"></span>
+      <div class="folder-ico" style="background:${iconColor(f.source)}">${esc(letter)}</div>
+      <div class="folder-meta">
+        <div class="folder-name">${esc(f.title)}</div>
+        <div class="folder-sub">${esc(f.source)}</div>
+      </div>
+      <span class="folder-count">${f.items.length}</span>
+      <div class="folder-actions">
+        <button class="mini-btn" data-act="dup" title="Дублировать">⧉</button>
+        <button class="mini-btn danger" data-act="del" title="Удалить">✕</button>
+      </div>
+    `;
+
+    row.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      const name = prompt("Переименовать папку:", f.title);
+      if (name && name.trim()) mutate(() => { f.title = name.trim(); });
+    });
+
+    row.addEventListener("click", (e) => {
+      const act = e.target.closest("button")?.dataset.act;
+      if (act) {
+        e.stopPropagation();
+        if (act === "dup") mutate(() => {
+          const cp = clone(f);
+          cp.id = `custom/folder_${Date.now()}`;
+          cp.title += " (копия)";
+          cp.source = "custom";
+          cp.items.forEach((it, j) => { it.id = `${cp.id}/item_${j}`; });
+          state.folders.splice(idx + 1, 0, cp);
+          selectedFolderId = cp.id;
+        });
+        if (act === "del") openDeleteFolder(f.id);
+        return;
+      }
+      searchQuery = "";
+      document.getElementById("search").value = "";
+      selectedFolderId = f.id;
+      render();
+    });
+
+    // Drag & Drop for folders (reorder with insertion bar OR drop item into folder)
+    row.addEventListener("dragstart", (e) => {
+      dragData = { kind: "folder", fid: f.id };
+      row.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", f.id);
+    });
+    row.addEventListener("dragend", () => {
+      row.classList.remove("dragging");
+      clearDropIndicators();
+      dragData = null;
+      dropPos = null;
+    });
+    row.addEventListener("dragover", (e) => {
+      if (!dragData) return;
+      e.preventDefault();
+      clearDropIndicators();
+      if (dragData.kind === "folder") {
+        if (dragData.fid === f.id) return;
+        const rect = row.getBoundingClientRect();
+        dropPos = (e.clientY < rect.top + rect.height / 2) ? "before" : "after";
+        row.classList.add(dropPos === "before" ? "drop-before" : "drop-after");
+      } else if (dragData.kind === "item" && dragData.fid !== f.id) {
+        row.classList.add("drop-into");
+      }
+    });
+    row.addEventListener("dragleave", () => {
+      row.classList.remove("drop-before", "drop-after", "drop-into");
+    });
+    row.addEventListener("drop", (e) => {
+      e.preventDefault();
+      const savedPos = dropPos;
+      const savedDrag = dragData;
+      clearDropIndicators();
+      if (!savedDrag) return;
+      if (savedDrag.kind === "folder" && savedDrag.fid !== f.id) {
+        mutate(() => {
+          const from = state.folders.findIndex((x) => x.id === savedDrag.fid);
+          let to = state.folders.findIndex((x) => x.id === f.id);
+          if (savedPos === "after") to += 1;
+          if (from < 0 || to < 0) return;
+          const [moved] = state.folders.splice(from, 1);
+          if (from < to) to -= 1;
+          state.folders.splice(to, 0, moved);
+        });
+      } else if (savedDrag.kind === "item" && savedDrag.fid !== f.id) {
+        mutate(() => {
+          const srcF = getFolder(savedDrag.fid);
+          const pos = srcF.items.findIndex((x) => x.id === savedDrag.iid);
+          if (pos >= 0) {
+            const [it] = srcF.items.splice(pos, 1);
+            f.items.push(it);
+          }
+        });
+      }
+      dragData = null;
+      dropPos = null;
+    });
+
+    fList.appendChild(row);
+  });
+
+  renderRightPane();
+}
+
+function renderRightPane() {
+  const header = document.getElementById("folderHeader");
+  const sheet = document.getElementById("itemsSheet");
+  sheet.innerHTML = "";
+
+  if (searchQuery.trim()) {
+    const q = searchQuery.trim().toLowerCase();
+    header.innerHTML = `<span style="font-size:15px;font-weight:600">Поиск: «${esc(searchQuery)}»</span>`;
+    const banner = document.createElement("div");
+    banner.className = "tg-search-banner";
+    let found = 0;
+    const matched = [];
+    state.folders.forEach((f) => {
+      f.items.forEach((it, idx) => {
+        if (!showHidden && it.hidden) return;
+        const hay = `${it.title} ${it.description} ${it.note} ${it.id} ${f.title}`.toLowerCase();
+        if (hay.includes(q)) {
+          found++;
+          matched.push({ f, it, idx });
+        }
+      });
+    });
+    banner.textContent = `Найдено элементов во всех папках: ${found}`;
+    sheet.appendChild(banner);
+    document.getElementById("itemsCount").textContent = `${found} шт.`;
+    if (!found) {
+      sheet.insertAdjacentHTML("beforeend", `<div class="empty">Ничего не найдено</div>`);
+      return;
+    }
+    matched.forEach(({ f, it, idx }) => sheet.appendChild(buildItemRow(f, it, idx, true)));
+    return;
+  }
+
+  const f = getFolder(selectedFolderId) || state.folders[0];
+  if (!f) {
+    header.innerHTML = `<span style="color:var(--text-sub)">Нет папок — нажмите «+ Папка» слева</span>`;
+    sheet.innerHTML = `<div class="empty">Создайте папку настроек</div>`;
+    document.getElementById("itemsCount").textContent = "0 шт.";
+    return;
+  }
+  selectedFolderId = f.id;
+
+  header.innerHTML = `
+    <input class="folder-title-input" id="fhTitle" value="${esc(f.title)}" title="Переименовать папку">
+    <input class="folder-note-input" id="fhNote" value="${esc(f.note || "")}" placeholder="Комментарий к папке...">
+    <label style="font-size:12px;display:flex;gap:5px;align-items:center;color:var(--text-sub);cursor:pointer;white-space:nowrap">
+      <input type="checkbox" id="fhHidden" ${f.hidden ? "checked" : ""}> Скрыть папку
+    </label>
+  `;
+  header.querySelector("#fhTitle").addEventListener("change", (e) => {
+    const v = e.target.value.trim();
+    if (v) mutate(() => { f.title = v; });
+  });
+  header.querySelector("#fhNote").addEventListener("change", (e) => mutate(() => { f.note = e.target.value; }));
+  header.querySelector("#fhHidden").addEventListener("change", (e) => mutate(() => { f.hidden = e.target.checked; }));
+
+  const visible = f.items.map((it, i) => ({ it, i })).filter(({ it }) => showHidden || !it.hidden);
+  document.getElementById("itemsCount").textContent = `${visible.length} / ${f.items.length} шт.`;
+
+  if (!visible.length) {
+    sheet.insertAdjacentHTML("beforeend", `<div class="empty">Папка пуста — добавьте элементы сверху или перетащите их из другой папки.</div>`);
+  } else {
+    visible.forEach(({ it, i }) => sheet.appendChild(buildItemRow(f, it, i, false)));
+  }
+
+  // Bottom drop zone to append cleanly at end of list
+  const dropEnd = document.createElement("div");
+  dropEnd.className = "drop-end";
+  dropEnd.textContent = "Отпустите здесь, чтобы поместить в конец папки";
+  dropEnd.addEventListener("dragover", (e) => {
+    if (!dragData || dragData.kind !== "item") return;
+    e.preventDefault();
+    clearDropIndicators();
+    dropEnd.classList.add("active");
+  });
+  dropEnd.addEventListener("dragleave", () => dropEnd.classList.remove("active"));
+  dropEnd.addEventListener("drop", (e) => {
+    e.preventDefault();
+    const savedDrag = dragData;
+    clearDropIndicators();
+    if (!savedDrag || savedDrag.kind !== "item") return;
+    mutate(() => {
+      const srcF = getFolder(savedDrag.fid);
+      const from = srcF.items.findIndex((x) => x.id === savedDrag.iid);
+      if (from < 0) return;
+      const [moved] = srcF.items.splice(from, 1);
+      f.items.push(moved);
+    });
+    dragData = null;
+    dropPos = null;
+  });
+  sheet.appendChild(dropEnd);
+}
+
+function buildItemRow(f, it, idx, isSearch) {
+  const row = document.createElement("div");
+  row.className = `tg-row type-${it.type || "toggle"}${it.hidden ? " is-hidden" : ""}${it.type === "divider" && it.description ? " has-desc" : ""}`;
+  row.draggable = true;
+
+  const folderOptions = state.folders.map((fo) =>
+    `<option value="${esc(fo.id)}" ${fo.id === f.id ? "selected" : ""}>${esc(fo.title)}</option>`
+  ).join("");
+
+  const toolsHtml = `
+    <div class="row-tools" draggable="false">
+      <select class="mini-sel moveSel" title="Переместить в папку">${folderOptions}</select>
+      <button class="mini-btn" data-act="edit" title="Изменить">✎</button>
+      <button class="mini-btn" data-act="hide" title="${it.hidden ? "Показать" : "Скрыть"}">${it.hidden ? "👁" : "🚫"}</button>
+      <button class="mini-btn" data-act="dup" title="Дублировать">⧉</button>
+      <button class="mini-btn danger" data-act="del" title="Удалить">✕</button>
+    </div>
+  `;
+
+  const folderChip = isSearch ? `<span class="row-folder-chip">${esc(f.title)}</span>` : "";
+  const noteHtml = it.note ? `<div class="row-note">💬 ${esc(it.note)}</div>` : "";
+  let bodyHtml = "";
+
+  if (it.type === "subsection") {
+    bodyHtml = `
+      <span class="drag-grip" title="Перетащить">⋮⋮</span>
+      <div class="tg-subsection-title">${folderChip}${esc(it.title)}</div>
+    `;
+  } else if (it.type === "divider") {
+    bodyHtml = it.description
+      ? `<div class="tg-divider-desc">${folderChip}${esc(it.description)}${noteHtml}</div>`
+      : `<div class="tg-divider-bar"></div>`;
+  } else if (it.type === "text") {
+    bodyHtml = `
+      <span class="drag-grip" title="Перетащить">⋮⋮</span>
+      <div class="tg-text-body">${folderChip}${esc(it.description || it.title)}${noteHtml}</div>
+    `;
+  } else {
+    let rightControl = "";
+    if (it.type === "toggle") {
+      rightControl = `<div class="tg-switch ${it.checked !== false ? "on" : ""}" data-act="toggle-preview" title="Нажать для проверки вида"></div>`;
+    } else if (it.type === "button") {
+      rightControl = `<span class="tg-chevron">›</span>`;
+    } else if (it.type === "select") {
+      rightControl = `<span class="tg-select-val">Выбрать</span>`;
+    } else if (it.type === "slider") {
+      rightControl = `<div class="tg-slider-fake"></div>`;
+    }
+    bodyHtml = `
+      <div class="tg-item-inner">
+        <span class="drag-grip" title="Перетащить">⋮⋮</span>
+        <div class="row-text">
+          <div class="row-title">${folderChip}${esc(it.title)}</div>
+          ${it.description ? `<div class="row-desc">${esc(it.description)}</div>` : ""}
+          ${noteHtml}
+        </div>
+        ${rightControl}
+      </div>
+    `;
+  }
+
+  row.innerHTML = `<span class="drop-dot"></span>${bodyHtml}${toolsHtml}`;
+
+  // Stop drag when interacting with controls
+  row.querySelector(".moveSel").addEventListener("change", (e) => {
+    const targetId = e.target.value;
+    if (targetId === f.id) return;
+    mutate(() => {
+      const dst = getFolder(targetId);
+      const pos = f.items.findIndex((x) => x.id === it.id);
+      if (dst && pos >= 0) {
+        const [moved] = f.items.splice(pos, 1);
+        dst.items.push(moved);
+      }
+    });
+  });
+  row.querySelector(".moveSel").addEventListener("mousedown", (e) => e.stopPropagation());
+
+  const sw = row.querySelector('[data-act="toggle-preview"]');
+  if (sw) {
+    sw.addEventListener("click", (e) => {
+      e.stopPropagation();
+      mutate(() => { it.checked = !(it.checked !== false); });
+    });
+  }
+
+  row.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("mousedown", (e) => e.stopPropagation());
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const act = btn.dataset.act;
+      if (act === "edit") openItemDialog(f, it);
+      if (act === "hide") mutate(() => { it.hidden = !it.hidden; });
+      if (act === "dup") mutate(() => {
+        const cp = clone(it);
+        cp.id = `${f.id}/copy_${Date.now()}`;
+        if (cp.type !== "divider") cp.title += " (копия)";
+        cp.source = "custom";
+        f.items.splice(idx + 1, 0, cp);
+      });
+      if (act === "del") mutate(() => {
+        const pos = f.items.findIndex((x) => x.id === it.id);
+        if (pos >= 0) f.items.splice(pos, 1);
+      });
+    });
+  });
+
+  // Double-click any row to edit quickly
+  row.addEventListener("dblclick", () => openItemDialog(f, it));
+
+  // Smooth drag-and-drop with exact before/after insertion bar
+  row.addEventListener("dragstart", (e) => {
+    if (e.target.closest(".row-tools")) {
+      e.preventDefault();
+      return;
+    }
+    dragData = { kind: "item", fid: f.id, iid: it.id };
+    row.classList.add("dragging");
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", it.id);
+  });
+  row.addEventListener("dragend", () => {
+    row.classList.remove("dragging");
+    clearDropIndicators();
+    dragData = null;
+    dropPos = null;
+  });
+  row.addEventListener("dragover", (e) => {
+    if (isSearch || !dragData || dragData.kind !== "item") return;
+    e.preventDefault();
+    if (dragData.fid === f.id && dragData.iid === it.id) {
+      clearDropIndicators();
+      return;
+    }
+    const rect = row.getBoundingClientRect();
+    const pos = (e.clientY < rect.top + rect.height / 2) ? "before" : "after";
+    clearDropIndicators();
+    dropPos = pos;
+    row.classList.add(pos === "before" ? "drop-before" : "drop-after");
+  });
+  row.addEventListener("dragleave", (e) => {
+    if (!row.contains(e.relatedTarget)) {
+      row.classList.remove("drop-before", "drop-after");
+    }
+  });
+  row.addEventListener("drop", (e) => {
+    if (isSearch) return;
+    e.preventDefault();
+    const savedPos = dropPos;
+    const savedDrag = dragData;
+    clearDropIndicators();
+    if (!savedDrag || savedDrag.kind !== "item") return;
+    if (savedDrag.fid === f.id && savedDrag.iid === it.id) return;
+    mutate(() => {
+      const srcF = getFolder(savedDrag.fid);
+      const from = srcF.items.findIndex((x) => x.id === savedDrag.iid);
+      let to = f.items.findIndex((x) => x.id === it.id);
+      if (from < 0 || to < 0) return;
+      if (savedPos === "after") to += 1;
+      const [moved] = srcF.items.splice(from, 1);
+      if (srcF === f && from < to) to -= 1;
+      f.items.splice(to, 0, moved);
+    });
+    dragData = null;
+    dropPos = null;
+  });
+
+  return row;
+}
+
+function syncDialogLabels() {
+  const t = document.getElementById("itType").value;
+  document.getElementById("itTitleLbl").textContent =
+    t === "divider" ? "Служебное название (можно оставить «Разделитель»)" :
+    t === "subsection" ? "Текст заголовка" :
+    t === "text" ? "Краткое имя (необязательно)" : "Название пункта";
+  document.getElementById("itDescLbl").textContent =
+    t === "divider" ? "Подпись под разделителем (необязательно)" :
+    t === "text" ? "Текст пояснения" : "Подзаголовок / описание";
+}
+document.getElementById("itType").addEventListener("change", syncDialogLabels);
+
+function openItemDialog(folder, item = null, presetType = "toggle") {
+  editingItemCtx = { folder, item };
+  document.getElementById("itemDlgTitle").textContent = item ? "Редактировать элемент" : "Новый элемент";
+  const t = item ? (item.type || "toggle") : presetType;
+  document.getElementById("itType").value = t;
+  document.getElementById("itTitle").value = item ? item.title : (t === "divider" ? "Разделитель" : "");
+  document.getElementById("itDesc").value = item ? (item.description || "") : "";
+  document.getElementById("itNote").value = item ? (item.note || "") : "";
+  document.getElementById("itId").value = item ? item.id : `${folder.id}/${t}_${Date.now()}`;
+  document.getElementById("itHidden").checked = item ? !!item.hidden : false;
+  syncDialogLabels();
+  document.getElementById("itemDialog").showModal();
+}
+
+function openDeleteFolder(fid) {
+  const f = getFolder(fid);
+  if (!f) return;
+  if (f.items.length === 0) {
+    mutate(() => {
+      state.folders = state.folders.filter((x) => x.id !== fid);
+      if (selectedFolderId === fid) selectedFolderId = state.folders[0]?.id || null;
+    });
+    return;
+  }
+  pendingDeleteFolderId = fid;
+  document.getElementById("delFolderMsg").textContent = `В папке «${f.title}» ${f.items.length} элементов. Перенести их в другую папку или удалить всё?`;
+  const others = state.folders.filter((x) => x.id !== fid);
+  const sel = document.getElementById("delMoveTarget");
+  sel.innerHTML = others.map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("");
+  document.getElementById("moveTargetWrap").style.display = others.length ? "flex" : "none";
+  document.getElementById("dfMove").style.display = others.length ? "inline-block" : "none";
+  document.getElementById("deleteFolderDialog").showModal();
+}
+
+// Event bindings
+document.getElementById("search").addEventListener("input", (e) => { searchQuery = e.target.value; render(); });
+
+document.getElementById("btnAddFolder").addEventListener("click", () => {
+  const name = prompt("Название новой папки:", "Новая папка");
+  if (!name?.trim()) return;
+  mutate(() => {
+    const nf = { id: `custom/folder_${Date.now()}`, title: name.trim(), source: "custom", note: "", hidden: false, items: [] };
+    state.folders.push(nf);
+    selectedFolderId = nf.id;
+  });
+});
+
+document.querySelectorAll("[data-quick-add]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const f = getFolder(selectedFolderId);
+    if (!f) return;
+    const t = btn.dataset.quickAdd;
+    if (t === "divider") {
+      // Insert plain divider immediately like Telegram
+      mutate(() => {
+        f.items.push({
+          id: `${f.id}/div_${Date.now()}`,
+          title: "Разделитель",
+          description: "",
+          type: "divider",
+          source: "custom",
+          note: "",
+          hidden: false,
+        });
+      });
+    } else {
+      openItemDialog(f, null, t);
+    }
+  });
+});
+
+document.getElementById("btnToggleHidden").addEventListener("click", (e) => {
+  showHidden = !showHidden;
+  e.target.textContent = `Скрытые: ${showHidden ? "вкл" : "выкл"}`;
+  renderRightPane();
+});
+
+document.getElementById("itCancel").addEventListener("click", () => document.getElementById("itemDialog").close());
+document.getElementById("itemForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const { folder, item } = editingItemCtx;
+  const t = document.getElementById("itType").value;
+  mutate(() => {
+    const obj = {
+      id: document.getElementById("itId").value.trim() || `${folder.id}/${t}_${Date.now()}`,
+      title: document.getElementById("itTitle").value.trim() || (t === "divider" ? "Разделитель" : t === "text" ? "Текст" : "Без названия"),
+      description: document.getElementById("itDesc").value.trim(),
+      type: t,
+      checked: item && typeof item.checked === "boolean" ? item.checked : (t === "toggle"),
+      note: document.getElementById("itNote").value.trim(),
+      hidden: document.getElementById("itHidden").checked,
+      source: item ? item.source : "custom",
+    };
+    if (item) Object.assign(item, obj);
+    else folder.items.push(obj);
+  });
+  document.getElementById("itemDialog").close();
+});
+
+document.getElementById("dfCancel").addEventListener("click", () => document.getElementById("deleteFolderDialog").close());
+document.getElementById("dfDrop").addEventListener("click", () => {
+  const fid = pendingDeleteFolderId;
+  mutate(() => {
+    state.folders = state.folders.filter((x) => x.id !== fid);
+    if (selectedFolderId === fid) selectedFolderId = state.folders[0]?.id || null;
+  });
+  document.getElementById("deleteFolderDialog").close();
+});
+document.getElementById("dfMove").addEventListener("click", () => {
+  const fid = pendingDeleteFolderId;
+  const dstId = document.getElementById("delMoveTarget").value;
+  mutate(() => {
+    const src = getFolder(fid), dst = getFolder(dstId);
+    if (src && dst) dst.items.push(...src.items);
+    state.folders = state.folders.filter((x) => x.id !== fid);
+    if (selectedFolderId === fid) selectedFolderId = dstId;
+  });
+  document.getElementById("deleteFolderDialog").close();
+});
+
+function undo() {
+  if (!undoStack.length) return;
+  redoStack.push(JSON.stringify(state));
+  state = JSON.parse(undoStack.pop());
+  saveState(false);
+  render();
+}
+function redo() {
+  if (!redoStack.length) return;
+  undoStack.push(JSON.stringify(state));
+  state = JSON.parse(redoStack.pop());
+  saveState(false);
+  render();
+}
+document.getElementById("btnUndo").addEventListener("click", undo);
+document.getElementById("btnRedo").addEventListener("click", redo);
+document.addEventListener("keydown", (e) => {
+  if (e.target.matches("input,textarea")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+});
+
+document.getElementById("btnBind").addEventListener("click", async () => {
+  if (!window.showSaveFilePicker) {
+    alert("Ваш браузер не поддерживает прямую запись на диск (используйте Chrome/Edge или «Скачать JSON»).");
+    return;
+  }
+  try {
+    fileHandle = await window.showSaveFilePicker({
+      suggestedName: "tigram_settings_layout.json",
+      types: [{ description: "JSON", accept: { "application/json": [".json"] } }],
+    });
+    await saveState(false);
+  } catch (e) {}
+});
+
+document.getElementById("btnDownload").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "tigram_settings_layout.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+document.getElementById("btnCopy").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
+  setStatus(`JSON скопирован (${nowTime()})`);
+});
+
+document.getElementById("btnImport").addEventListener("click", () => document.getElementById("fileInput").click());
+document.getElementById("fileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !Array.isArray(parsed.folders)) throw new Error("Неверный формат");
+    mutate(() => { state = parsed; selectedFolderId = state.folders[0]?.id || null; });
+  } catch (err) {
+    alert("Ошибка чтения JSON: " + err.message);
+  }
+  e.target.value = "";
+});
+
+document.getElementById("btnReset").addEventListener("click", () => {
+  if (!confirm("Сбросить все папки и пункты к исходному состоянию TiGram?")) return;
+  mutate(() => { state = clone(INITIAL_DATA); selectedFolderId = state.folders[0]?.id || null; });
+});
+
+render();
+setStatus("Готово · автосохранение активно");
+</script>
+</body>
+</html>

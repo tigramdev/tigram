@@ -1,0 +1,32 @@
+__id__ = "deleted_logger"
+__name__ = "Deleted Messages Logger"
+__description__ = "Logs and optionally notifies about messages saved by AyuGram when deleted."
+__author__ = "TiGram"
+__version__ = "1.0.0"
+__min_version__ = "7.5.4"
+__requirements__ = []
+
+from base_plugin import BasePlugin
+from client_utils import show_toast
+from ui.settings import Header, Switch
+
+
+class DeletedLoggerPlugin(BasePlugin):
+    def on_plugin_load(self):
+        self.add_deleted_message_hook(priority=5)
+
+    def create_settings(self):
+        return [
+            Header(text="Журнал удалений (AyuGram)"),
+            Switch(
+                key="toast",
+                text="Показывать уведомление при удалении",
+                default=False,
+            ),
+        ]
+
+    def on_message_deleted_hook(self, peer_id, msg_id, text):
+        preview = text[:80] if text else "<медиа>"
+        self.log(f"Deleted in {peer_id} #{msg_id}: {preview}")
+        if self.get_setting("toast", False):
+            show_toast(f"Удалено #{msg_id}: {preview}")
